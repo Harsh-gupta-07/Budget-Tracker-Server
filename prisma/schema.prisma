@@ -1,0 +1,95 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+
+model User {
+  id            String        @id @default(uuid())
+  name          String
+  email         String        @unique
+  password String
+  createdAt     DateTime      @default(now())
+  updatedAt DateTime @updatedAt
+
+  transactions  Transaction[]
+  reminders     Reminder[]
+  categories    Category[]
+  monthlyLimits MonthlyCategoryLimit[]
+}
+
+model Category {
+  id            String        @id @default(uuid())
+  name          String
+  type          CategoryType  // INCOME or EXPENSE
+  createdAt     DateTime      @default(now())
+
+  userId        String
+  user          User          @relation(fields: [userId], references: [id])
+
+  transactions  Transaction[]
+  monthlyLimits MonthlyCategoryLimit[]
+}
+
+model MonthlyCategoryLimit {
+  id          String    @id @default(uuid())
+  month       Int       // 1 = Jan, 12 = Dec
+  year        Int
+  maxAmount   Decimal
+  createdAt   DateTime  @default(now())
+
+  userId      String
+  user        User      @relation(fields: [userId], references: [id])
+
+  categoryId  String
+  category    Category  @relation(fields: [categoryId], references: [id])
+
+  @@unique([userId, categoryId, month, year])
+}
+
+model Transaction {
+  id            String           @id @default(uuid())
+  amount        Decimal
+  note          String?
+  date          DateTime
+  type          TransactionType  // INCOME or EXPENSE
+  createdAt     DateTime         @default(now())
+
+  userId        String
+  user          User             @relation(fields: [userId], references: [id])
+
+  categoryId    String
+  category      Category         @relation(fields: [categoryId], references: [id])
+}
+
+model Reminder {
+  id            String      @id @default(uuid())
+  title         String
+  amount        Decimal?
+  dueDate       DateTime
+  isCompleted   Boolean     @default(false)
+  createdAt     DateTime    @default(now())
+
+  userId        String
+  user          User        @relation(fields: [userId], references: [id])
+}
+
+enum TransactionType {
+  INCOME
+  EXPENSE
+}
+
+enum CategoryType {
+  INCOME
+  EXPENSE
+}
